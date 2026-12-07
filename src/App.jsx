@@ -50,7 +50,7 @@ function EventLog() {
     <aside className="log">
       <div className="log-head">
         <div>
-          <strong>실시간 연동 기록</strong>
+          <strong>시뮬레이션 흐름</strong>
           <span>한쪽에서 한 행동이 다른 쪽에 바로 반영돼요</span>
         </div>
         <button onClick={actions.reset} className="reset">처음부터</button>

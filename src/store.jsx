@@ -53,18 +53,40 @@ export function StoreProvider({ children }) {
       tenantPay: (ids) =>
         up((s) => {
           const BILL_AMT = { rent: 550000, mgmt: 70000, elec: 32400, water: 18200, heat: 61800 };
-          const total = ids.reduce((a, id) => a + (BILL_AMT[id] || 0), 0);
+          const amtOf = (id) => {
+            if (id.startsWith('repair:')) {
+              const issue = s.issues.find((x) => x.id === id.slice(7));
+              if (!issue || !issue.settled || issue.choice === 'owner') return 0;
+              const cost = toNum(issue.cost);
+              return issue.choice === 'split' ? Math.round(cost / 2) : cost;
+            }
+            return BILL_AMT[id] || 0;
+          };
+          const total = ids.reduce((a, id) => a + amtOf(id), 0);
           let next = { ...s, tenantPaid: [...s.tenantPaid, ...ids] };
           const rent = ids.includes('rent');
+          const paidRepair = ids.some((id) => id.startsWith('repair:'));
           if (rent) {
             next.units = s.units.map((u) => (u.id === ME ? { ...u, pay: 'paid', paidOn: '오늘' } : u));
-            next.tenantAlerts = s.tenantAlerts.filter((a) => a.kind !== 'remind');
+            next.tenantAlerts = next.tenantAlerts.filter((a) => a.kind !== 'remind');
           }
+          if (paidRepair) {
+            next.tenantAlerts = next.tenantAlerts.filter((a) => a.kind !== 'repair');
+          }
+          const onlyRepair = ids.every((id) => id.startsWith('repair:'));
           return emit(next, {
             from: 'tenant',
-            text: rent ? `202호 이서연 님이 12월 월세 ${won(550000)}을 납부했어요` + (ids.length > 1 ? ` (공과금 포함 총 ${won(total)})` : '') : `202호 이서연 님이 공과금 ${won(total)}을 납부했어요`,
+            text: onlyRepair
+              ? `202호 이서연 님이 수리비 ${won(total)}을 납부했어요`
+              : rent
+                ? `202호 이서연 님이 12월 월세 ${won(550000)}을 납부했어요` + (ids.length > 1 ? ` (포함 총 ${won(total)})` : '')
+                : `202호 이서연 님이 청구 ${won(total)}을 납부했어요`,
             tenantToast: `${won(total)} 납부 완료 · 영수증이 저장됐어요`,
-            landlordToast: rent ? `해솔빌라 202호 월세 입금 확인 · ${won(550000)}` : `해솔빌라 202호 공과금 ${won(total)} 납부`,
+            landlordToast: onlyRepair
+              ? `해솔빌라 202호 수리비 입금 확인 · ${won(total)}`
+              : rent
+                ? `해솔빌라 202호 월세 입금 확인 · ${won(550000)}`
+                : `해솔빌라 202호 청구 ${won(total)} 납부`,
           });
         }),
 
@@ -172,13 +194,29 @@ export function StoreProvider({ children }) {
           const cost = toNum(i.cost);
           if (!cost || !i.choice) return s;
           const half = Math.round(cost / 2);
+          const share = i.choice === 'owner' ? 0 : i.choice === 'tenant' ? cost : half;
           const how = i.choice === 'owner' ? `임대인 부담 ${won(cost)}` : i.choice === 'tenant' ? `임차인 청구 ${won(cost)}` : `반씩 부담 (임차인 ${won(half)})`;
           const mine = i.unit === ME;
-          return emit(patchIssue(s, issueId, { settled: true }), {
+          let next = patchIssue(s, issueId, { settled: true });
+          if (mine && share > 0) {
+            next = {
+              ...next,
+              tenantAlerts: [
+                {
+                  id: uid('a'),
+                  kind: 'repair',
+                  title: i.choice === 'split' ? `수리비 내 몫 ${won(share)}을 납부해 주세요` : `수리비 ${won(share)}을 납부해 주세요`,
+                  sub: `${i.title} · 납부 탭에서 바로 낼 수 있어요`,
+                },
+                ...s.tenantAlerts.filter((a) => a.kind !== 'repair'),
+              ],
+            };
+          }
+          return emit(next, {
             from: 'landlord',
             text: `${hoName(s, i.unit)} '${i.title}' 수리비 정산 확정 · ${how}`,
             landlordToast: '수리비 정산을 확정했어요',
-            tenantToast: mine ? `🧾 수리비 정산 · ${how}` : null,
+            tenantToast: mine ? (share > 0 ? `🧾 수리비 ${won(share)} · 납부 탭에서 내주세요` : `🧾 수리비 정산 · ${how}`) : null,
           });
         }),
 

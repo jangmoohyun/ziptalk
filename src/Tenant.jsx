@@ -8,15 +8,23 @@ const SLOTS = ['평일 오전', '평일 오후', '주말', '부재 시 출입 �
 
 const card = 'background:#fff;border-radius:20px';
 
-function repairNote(i) {
+function tenantShare(i) {
+  if (!i.settled || i.choice === 'owner') return 0;
+  const cost = toNum(i.cost);
+  return i.choice === 'split' ? Math.round(cost / 2) : cost;
+}
+
+function repairNote(i, paid = []) {
   if (i.step === 1) return (i.urgent ? '긴급 · ' : '') + `사진 ${i.photos}장 · 방문 ${i.slot} · 임대인 확인을 기다리고 있어요`;
   if (i.step === 2) return '임대인이 확인했어요 · 수리 일정을 잡는 중이에요';
   if (i.step === 3) return i.schedule || '기사 방문 일정을 조율하고 있어요';
   if (!i.settled) return '수리 완료 · 임대인이 수리비를 정산하고 있어요';
   const cost = toNum(i.cost);
+  const share = tenantShare(i);
   if (i.choice === 'owner') return `수리비 ${won(cost)} · 임대인 부담으로 처리됐어요`;
-  if (i.choice === 'tenant') return `수리비 ${won(cost)} · 1월 청구서에 포함돼요`;
-  return `수리비 ${won(cost)} 반씩 부담 · 내 몫 ${won(Math.round(cost / 2))}은 1월 청구서에 포함돼요`;
+  if (paid.includes('repair:' + i.id)) return `수리비 ${won(share)} 납부 완료 · 영수증이 저장됐어요`;
+  if (i.choice === 'tenant') return `수리비 ${won(cost)} · 납부 탭에서 바로 낼 수 있어요`;
+  return `수리비 ${won(cost)} 반씩 부담 · 내 몫 ${won(share)}은 납부 탭에서 내주세요`;
 }
 const repairPill = (i) => (i.step === 4 ? ['#E3F1EC', '#0B6E5A'] : i.step === 3 ? ['#FDF0E1', '#9A3F07'] : i.step === 2 ? ['#E1EEFB', '#1D5FA8'] : ['#EEF0F3', '#3B4250']);
 
@@ -41,14 +49,25 @@ export default function Tenant() {
   const paid = state.tenantPaid;
   const rentPaid = me.pay === 'paid';
   const repairs = state.issues.filter((i) => i.unit === ME);
-  const active = repairs.find((r) => r.step < 4 || !r.settled);
+  const active = repairs.find((r) => r.step < 4 || !r.settled || (tenantShare(r) > 0 && !paid.includes('repair:' + r.id)));
   const notices = state.notices.filter((n) => n.targets.includes(ME));
   const unreadCount = notices.filter((n) => !n.readBy.includes(ME)).length;
 
   const go = (id) => () => { setTab(id); setNewOpen(false); };
   const goNotice = () => { setTab('notice'); setNewOpen(false); actions.tenantReadNotices(); };
 
-  const unpaid = BILLS.filter((b) => !paid.includes(b.id) && !(b.id === 'rent' && rentPaid));
+  const repairBills = repairs
+    .filter((i) => tenantShare(i) > 0 && !paid.includes('repair:' + i.id))
+    .map((i) => ({
+      id: 'repair:' + i.id,
+      name: `수리비 · ${i.title}`,
+      to: i.choice === 'split' ? `반씩 부담 · 내 몫 ${won(tenantShare(i))}` : '임차인 부담 · 바로 납부',
+      amt: tenantShare(i),
+    }));
+  const unpaid = [
+    ...repairBills,
+    ...BILLS.filter((b) => !paid.includes(b.id) && !(b.id === 'rent' && rentPaid)),
+  ];
   const sel = unpaid.filter((b) => checked[b.id]);
   const total = sel.reduce((a, b) => a + b.amt, 0);
   const util = (id) => (paid.includes(id) ? ['납부 완료', '#0B6E5A'] : [id === 'mgmt' ? '미납 · 12월 10일까지' : '미납 · 12월 25일까지', '#B42318']);
@@ -83,7 +102,7 @@ export default function Tenant() {
                   </span>
                   <button onClick={() => actions.tenantDismissAlert(a.id)} aria-label="알림 닫기" style={sx('width:32px;height:32px;border:none;background:none;color:#5F6368;padding:0;display:flex;align-items:center;justify-content:center')}><Icon name="x" size={18} /></button>
                 </div>
-                {a.kind === 'remind' && (
+                {(a.kind === 'remind' || a.kind === 'repair') && (
                   <button onClick={go('pay')} style={sx('height:44px;border:none;border-radius:12px;background:#17191C;color:#fff;font-size:14px;font-weight:700')}>지금 납부하기</button>
                 )}
                 {a.kind === 'renew' && (
@@ -135,15 +154,20 @@ export default function Tenant() {
             </section>
 
             {active && (
-              <button onClick={go('repair')} style={sx(`text-align:left;border:none;${card};padding:16px 18px;display:flex;flex-direction:column;gap:10px;color:#17191C`)}>
-                <span style={sx('display:flex;justify-content:space-between;align-items:center;width:100%')}>
-                  <span style={sx('font-size:13px;color:#5F6368')}>진행 중인 수리</span>
-                  <Pill bg={repairPill(active)[0]} fg={repairPill(active)[1]}>{active.step === 4 ? '정산 중' : STEP_LABELS[active.step - 1]}</Pill>
-                </span>
-                <span style={sx('font-size:15px;font-weight:700')}>{active.title}</span>
-                <Segs step={active.step} />
-                <span style={sx('font-size:12px;color:#5F6368')}>{repairNote(active)}</span>
-              </button>
+              <section style={sx(`${card};padding:16px 18px;display:flex;flex-direction:column;gap:10px`)}>
+                <button onClick={go('repair')} style={sx('text-align:left;border:none;background:none;padding:0;display:flex;flex-direction:column;gap:10px;color:#17191C;width:100%')}>
+                  <span style={sx('display:flex;justify-content:space-between;align-items:center;width:100%')}>
+                    <span style={sx('font-size:13px;color:#5F6368')}>진행 중인 수리</span>
+                    <Pill bg={repairPill(active)[0]} fg={repairPill(active)[1]}>{active.step === 4 ? (tenantShare(active) > 0 && !paid.includes('repair:' + active.id) ? '납부 대기' : '정산 중') : STEP_LABELS[active.step - 1]}</Pill>
+                  </span>
+                  <span style={sx('font-size:15px;font-weight:700')}>{active.title}</span>
+                  <Segs step={active.step} />
+                  <span style={sx('font-size:12px;color:#5F6368')}>{repairNote(active, paid)}</span>
+                </button>
+                {tenantShare(active) > 0 && !paid.includes('repair:' + active.id) && (
+                  <button onClick={go('pay')} style={sx('height:40px;border:none;border-radius:12px;background:#17191C;color:#fff;font-size:13px;font-weight:700')}>수리비 납부하기</button>
+                )}
+              </section>
             )}
 
             <section style={sx(`${card};padding:14px 18px 6px`)}>
@@ -215,16 +239,16 @@ export default function Tenant() {
         {tab === 'pay' && (
           <div style={sx('display:flex;flex-direction:column;gap:14px')}>
             <div style={sx('display:flex;flex-direction:column;gap:4px')}>
-              <h1 style={sx('margin:0;font-size:22px;font-weight:800')}>12월 청구서</h1>
-              <p style={sx('margin:0;font-size:13px;color:#5F6368')}>월세와 공과금을 골라 한 번에 낼 수 있어요</p>
+              <h1 style={sx('margin:0;font-size:22px;font-weight:800')}>청구서</h1>
+              <p style={sx('margin:0;font-size:13px;color:#5F6368')}>월세·공과금·수리비를 골라 한 번에 낼 수 있어요</p>
             </div>
 
             {unpaid.length > 0 ? (
               <>
                 <section style={sx(`${card};padding:4px 18px`)}>
                   {unpaid.map((b) => (
-                    <label key={b.id} style={sx('display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #EFEDE8;cursor:pointer')}>
-                      <input type="checkbox" checked={!!checked[b.id]} onChange={() => setChecked((c) => ({ ...c, [b.id]: !c[b.id] }))} style={sx('width:22px;height:22px;accent-color:#0B6E5A;margin:0;flex-shrink:0')} />
+                    <label key={b.id} style={sx(`display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #EFEDE8;cursor:pointer${b.id.startsWith('repair:') ? ';background:#FFF7E8;margin:0 -18px;padding-left:18px;padding-right:18px' : ''}`)}>
+                      <input type="checkbox" checked={checked[b.id] !== false} onChange={() => setChecked((c) => ({ ...c, [b.id]: c[b.id] === false }))} style={sx('width:22px;height:22px;accent-color:#0B6E5A;margin:0;flex-shrink:0')} />
                       <span style={sx('flex:1;min-width:0;display:flex;flex-direction:column')}><span style={sx('font-size:14px;font-weight:600')}>{b.name}</span><span style={sx('font-size:12px;color:#5F6368')}>{b.to}</span></span>
                       <span style={sx('font-size:15px;font-weight:700')}>{won(b.amt)}</span>
                     </label>
@@ -245,7 +269,7 @@ export default function Tenant() {
             ) : (
               <section className="pop-in" style={sx(`${card};padding:24px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
                 <span style={sx('width:52px;height:52px;border-radius:26px;background:#E3F1EC;color:#0B6E5A;display:flex;align-items:center;justify-content:center')}><Icon name="check" size={26} sw={2.4} /></span>
-                <span style={sx('font-size:17px;font-weight:700')}>12월 청구서를 모두 냈어요</span>
+                <span style={sx('font-size:17px;font-weight:700')}>낼 청구가 없어요</span>
                 <span style={sx('font-size:13px;color:#5F6368')}>영수증은 아래 납부 내역에 저장돼요</span>
               </section>
             )}
@@ -257,7 +281,17 @@ export default function Tenant() {
 
             <section style={sx(`${card};padding:14px 18px 4px`)}>
               <h2 style={sx('margin:0 0 4px;font-size:15px;font-weight:700')}>납부 내역</h2>
-              {paid.length > 0 && (
+              {paid.filter((id) => id.startsWith('repair:')).map((id) => {
+                const issue = repairs.find((r) => r.id === id.slice(7));
+                if (!issue) return null;
+                return (
+                  <div key={id} className="pop-in" style={sx('display:flex;align-items:center;padding:10px 0;border-top:1px solid #EFEDE8;gap:10px')}>
+                    <span style={sx('flex:1;display:flex;flex-direction:column')}><span style={sx('font-size:14px;font-weight:600')}>수리비 · {issue.title}</span><span style={sx('font-size:12px;color:#5F6368')}>오늘 · {won(tenantShare(issue))}</span></span>
+                    <button style={sx('border:none;background:#F4F3EF;border-radius:10px;height:36px;padding:0 12px;font-size:12px;font-weight:600;color:#17191C')}>영수증</button>
+                  </div>
+                );
+              })}
+              {paid.some((id) => !id.startsWith('repair:')) && (
                 <div className="pop-in" style={sx('display:flex;align-items:center;padding:10px 0;border-top:1px solid #EFEDE8;gap:10px')}>
                   <span style={sx('flex:1;display:flex;flex-direction:column')}><span style={sx('font-size:14px;font-weight:600')}>12월 {paid.includes('rent') ? '월세 + 공과금' : '공과금'}</span><span style={sx('font-size:12px;color:#5F6368')}>오늘 · {won(BILLS.filter((b) => paid.includes(b.id)).reduce((a, b) => a + b.amt, 0))}</span></span>
                   <button style={sx('border:none;background:#F4F3EF;border-radius:10px;height:36px;padding:0 12px;font-size:12px;font-weight:600;color:#17191C')}>영수증</button>
@@ -300,7 +334,10 @@ export default function Tenant() {
                   <span style={sx('font-size:15px;font-weight:700')}>{r.title}</span>
                   <Segs step={r.step} />
                   <div style={sx('display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px;color:#5F6368')}><span>접수</span><span>임대인 확인</span><span>수리 예정</span><span style={sx('text-align:right')}>완료</span></div>
-                  <span style={sx('font-size:13px;color:#17191C;background:#F4F3EF;border-radius:10px;padding:9px 12px')}>{repairNote(r)}</span>
+                  <span style={sx('font-size:13px;color:#17191C;background:#F4F3EF;border-radius:10px;padding:9px 12px')}>{repairNote(r, paid)}</span>
+                  {tenantShare(r) > 0 && !paid.includes('repair:' + r.id) && (
+                    <button onClick={go('pay')} style={sx('height:40px;border:none;border-radius:12px;background:#17191C;color:#fff;font-size:13px;font-weight:700')}>납부 탭에서 내기</button>
+                  )}
                 </article>
               );
             })}

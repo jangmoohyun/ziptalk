@@ -23,8 +23,8 @@ function statusOf(i) {
 
 const OPTS = [
   { id: 'owner', label: '임대인 부담', sub: '제가 부담할게요' },
-  { id: 'tenant', label: '임차인에게 청구', sub: '다음 달 청구서에 자동으로 포함돼요' },
-  { id: 'split', label: '반씩 나눠서 부담', sub: '임차인 몫만 다음 달 청구서에 포함돼요' },
+  { id: 'tenant', label: '임차인에게 청구', sub: '임차인 납부 탭에 바로 올라가요' },
+  { id: 'split', label: '반씩 나눠서 부담', sub: '임차인 몫이 납부 탭에 바로 올라가요' },
 ];
 
 const emptyDraft = () => ({ cat: '', title: '', when: '', body: '', target: 'all', picks: [], push: true });
@@ -430,15 +430,15 @@ export default function Landlord() {
                 {step < 4 && <span style={sx('font-size:13px;color:#5F6368;line-height:1.5')}>수리가 완료되면 수리비를 입력하고 누가 부담할지 정할 수 있어요.</span>}
                 {step === 4 && !I.settled && (
                   <>
-                    <div style={sx('display:flex;gap:8px')}>
-                      <label style={sx('flex:1;display:flex;flex-direction:column;gap:6px')}>
+                    <div style={sx('display:flex;flex-direction:column;gap:8px')}>
+                      <label style={sx('display:flex;flex-direction:column;gap:6px')}>
                         <span style={sx('font-size:12px;color:#5F6368')}>수리비</span>
-                        <span style={sx('display:flex;align-items:center;border:1px solid #DAD7CF;border-radius:12px;padding:0 12px;height:48px;gap:4px;background:#fff')}>
+                        <span style={sx('display:flex;align-items:center;border:1px solid #DAD7CF;border-radius:12px;padding:0 12px;height:48px;gap:4px;background:#fff;width:100%;box-sizing:border-box')}>
                           <input type="text" inputMode="numeric" value={cost ? cost.toLocaleString('ko-KR') : ''} placeholder="0" onChange={(e) => actions.landlordSetCost(I.id, e.target.value)} style={sx('flex:1;min-width:0;border:none;outline:none;font-size:17px;font-weight:700;color:#17191C;background:none')} />
-                          <span style={sx('font-size:14px;color:#5F6368')}>원</span>
+                          <span style={sx('font-size:14px;color:#5F6368;flex-shrink:0')}>원</span>
                         </span>
                       </label>
-                      <button style={sx('align-self:flex-end;height:48px;padding:0 12px;border:1.5px dashed #B9B4A8;border-radius:12px;background:#fff;color:#0B6E5A;font-size:13px;font-weight:700')}>영수증 첨부</button>
+                      <button type="button" style={sx('width:100%;height:44px;padding:0 12px;border:1.5px dashed #B9B4A8;border-radius:12px;background:#fff;color:#0B6E5A;font-size:13px;font-weight:700')}>영수증 첨부</button>
                     </div>
                     <div style={sx('display:flex;flex-direction:column;gap:8px')}>
                       <span style={sx('font-size:12px;color:#5F6368')}>누가 부담하나요?</span>
@@ -464,7 +464,7 @@ export default function Landlord() {
                     <span style={sx('width:40px;height:40px;border-radius:20px;background:#E3F1EC;color:#0B6E5A;display:flex;align-items:center;justify-content:center;flex-shrink:0')}><Icon name="check" size={20} sw={2.4} /></span>
                     <span style={sx('display:flex;flex-direction:column;gap:2px')}>
                       <span style={sx('font-size:15px;font-weight:700')}>{choice === 'owner' ? `임대인 부담 · ${won(cost)}` : choice === 'tenant' ? `임차인에게 ${won(cost)} 청구` : `반씩 부담 · 임차인 ${won(half)}`}</span>
-                      <span style={sx('font-size:12px;color:#5F6368')}>{choice === 'owner' ? '임차인에게 정산 결과를 알렸어요' : '1월 청구서에 수리비가 포함돼요'}</span>
+                      <span style={sx('font-size:12px;color:#5F6368')}>{choice === 'owner' ? '임차인에게 정산 결과를 알렸어요' : '임차인 납부 탭에 청구가 올라갔어요'}</span>
                     </span>
                   </div>
                 )}
