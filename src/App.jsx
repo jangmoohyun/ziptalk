@@ -56,16 +56,7 @@ function EventLog() {
         <button onClick={actions.reset} className="reset">처음부터</button>
       </div>
       {state.log.length === 0 ? (
-        <div className="log-empty">
-          <p>이렇게 시연해 보세요</p>
-          <ol>
-            <li><b>임차인</b> 납부 탭 → 월세 납부 → 임대인 수납 현황이 올라가요</li>
-            <li><b>임차인</b> 수리 → 새 요청 → 임대인 202호에 ‘새 접수’가 떠요</li>
-            <li><b>임대인</b> 해솔빌라 → 202호 → 하자 → 단계 변경 → 임차인 진행 바가 움직여요</li>
-            <li><b>임대인</b> 공지 보내기 → 임차인 종 아이콘에 새 공지, 읽으면 읽음 수 반영</li>
-            <li><b>임대인</b> 202호 → 납부 요청 / 계약 탭 재계약 제안 → 임차인 홈에 알림 카드</li>
-          </ol>
-        </div>
+        <div className="log-empty">행동이 생기면 여기에 기록이 쌓여요</div>
       ) : (
         <ul className="log-list">
           {state.log.map((e) => (
@@ -94,15 +85,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo">집</span>
-          <div>
-            <h1>집톡 실시간 데모</h1>
-            <p>
-              <span className="role-inline tenant">왼쪽 · 임차인</span>
-              <span className="role-sep">/</span>
-              <span className="role-inline landlord">오른쪽 · 임대인</span>
-              — 한쪽 행동이 다른쪽에 바로 반영돼요
-            </p>
-          </div>
+          <h1>집톡 실시간 데모</h1>
         </div>
       </header>
 
