@@ -83,9 +83,9 @@ export default function Landlord() {
               <span style={sx('font-size:12px;color:#5F6368')}>임대인 · 김정숙 님</span>
               <span style={sx('font-size:20px;font-weight:800')}>내 건물 {BUILDINGS.length}곳</span>
             </div>
-            <button aria-label="알림" style={sx('width:44px;height:44px;border-radius:22px;border:1px solid #E2DFD8;background:#fff;color:#17191C;display:flex;align-items:center;justify-content:center;position:relative;padding:0')}>
+            <button aria-label="알림" style={sx(`width:44px;height:44px;border-radius:22px;border:1px solid ${hasNewIssue ? '#C2410C' : '#E2DFD8'};background:${hasNewIssue ? '#FFF1EB' : '#fff'};color:#17191C;display:flex;align-items:center;justify-content:center;position:relative;padding:0`)}>
               <Icon name="bell" />
-              {hasNewIssue && <span className="dot-pulse" style={sx('position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:4px;background:#C2410C')} />}
+              {hasNewIssue && <span className="dot-pulse" style={sx('position:absolute;top:6px;right:7px;width:12px;height:12px;border-radius:6px;background:#C2410C;border:2px solid #fff')} />}
             </button>
           </header>
           <main style={sx('flex:1;overflow-y:auto;padding:6px 20px 28px;display:flex;flex-direction:column;gap:14px')}>

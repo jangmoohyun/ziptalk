@@ -86,19 +86,26 @@ export function Pill({ bg, fg, children, size = 12 }) {
   return <span style={sx(`font-size:${size}px;font-weight:700;padding:3px 9px;border-radius:999px;background:${bg};color:${fg};white-space:nowrap`)}>{children}</span>;
 }
 
-// 각 폰 안의 토스트. 공유 상태의 toasts[side]를 보고 2.8초 뒤 사라집니다.
+// 각 폰 안의 토스트. 공유 상태의 toasts[side]를 보고 3.6초 뒤 사라집니다.
 export function PhoneToast({ side, bottom }) {
   const { state, actions } = useStore();
   const t = state.toasts[side];
   useEffect(() => {
     if (!t) return;
-    const h = setTimeout(() => actions.clearToast(side, t.id), 2800);
+    const h = setTimeout(() => actions.clearToast(side, t.id), 3600);
     return () => clearTimeout(h);
   }, [t, side, actions]);
   if (!t) return null;
+  const accent = side === 'tenant' ? '#0B6E5A' : '#C2410C';
   return (
-    <div key={t.id} role="status" className="toast" style={sx(`position:absolute;left:20px;right:20px;bottom:${bottom}px;background:#17191C;color:#fff;border-radius:14px;padding:14px 16px;font-size:13px;font-weight:500;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.18)`)}>
-      {t.msg}
+    <div
+      key={t.id}
+      role="status"
+      className="toast toast-pulse"
+      style={sx(`position:absolute;left:14px;right:14px;bottom:${bottom}px;background:#17191C;color:#fff;border-radius:18px;padding:16px 16px 16px 14px;font-size:15px;font-weight:700;line-height:1.4;z-index:40;border:2px solid ${accent};display:flex;align-items:flex-start;gap:12px`)}
+    >
+      <span style={sx(`width:10px;height:10px;border-radius:5px;background:${accent};margin-top:5px;flex-shrink:0;box-shadow:0 0 0 4px ${accent}33`)} />
+      <span style={sx('flex:1')}>{t.msg}</span>
     </div>
   );
 }

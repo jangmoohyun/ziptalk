@@ -8,7 +8,8 @@ const PHONE_H = 844 + 24;
 const LOG_W = 300;
 const GAP = 36;
 const STAGE_W = PHONE_W * 2 + LOG_W + GAP * 2;
-const STAGE_H = PHONE_H + 44; // 폰 위 라벨 포함
+const LABEL_H = 72;
+const STAGE_H = PHONE_H + LABEL_H; // 폰 위 라벨 포함
 
 function useLayout() {
   const get = () => {
@@ -26,18 +27,17 @@ function useLayout() {
   return layout;
 }
 
-function Phone({ side, label, sub, children }) {
+function Phone({ side, role, sub, children }) {
   const { state } = useStore();
   const t = state.toasts[side];
   return (
     <div className="phone-col">
-      <div className="phone-label">
-        <span className={`role-dot ${side}`} />
-        <strong>{label}</strong>
-        <span>{sub}</span>
+      <div className={`phone-label ${side}`}>
+        <span className="role-badge">{role}</span>
+        <span className="role-sub">{side === 'tenant' ? '왼쪽 화면' : '오른쪽 화면'} · {sub}</span>
       </div>
       <div className="phone">
-        {t && <span className="ring" key={t.id} />}
+        {t && <span className={`ring ${side}`} key={t.id} />}
         <div className="phone-screen">{children}</div>
       </div>
     </div>
@@ -86,8 +86,8 @@ function EventLog() {
 export default function App() {
   const { mobile, scale } = useLayout();
 
-  const tenant = <Phone side="tenant" label="임차인 앱" sub="이서연 · 해솔빌라 202호"><Tenant /></Phone>;
-  const landlord = <Phone side="landlord" label="임대인 앱" sub="김정숙 · 건물 2곳"><Landlord /></Phone>;
+  const tenant = <Phone side="tenant" role="임차인" sub="이서연 · 해솔빌라 202호"><Tenant /></Phone>;
+  const landlord = <Phone side="landlord" role="임대인" sub="김정숙 · 건물 2곳"><Landlord /></Phone>;
 
   return (
     <div className="page">
@@ -96,7 +96,12 @@ export default function App() {
           <span className="logo">집</span>
           <div>
             <h1>집톡 실시간 데모</h1>
-            <p>왼쪽은 임차인, 오른쪽은 임대인 화면이에요. 두 앱은 같은 데이터를 쓰고 있어서 서로 바로 반영돼요.</p>
+            <p>
+              <span className="role-inline tenant">왼쪽 · 임차인</span>
+              <span className="role-sep">/</span>
+              <span className="role-inline landlord">오른쪽 · 임대인</span>
+              — 한쪽 행동이 다른쪽에 바로 반영돼요
+            </p>
           </div>
         </div>
       </header>
@@ -104,7 +109,7 @@ export default function App() {
       {mobile ? (
         <div className="stack">
           {[tenant, <EventLog key="log" />, landlord].map((el, k) => (
-            <div key={k} style={k === 1 ? { width: '100%', maxWidth: PHONE_W } : { width: PHONE_W * scale, height: (PHONE_H + 44) * scale }}>
+            <div key={k} style={k === 1 ? { width: '100%', maxWidth: PHONE_W } : { width: PHONE_W * scale, height: (PHONE_H + LABEL_H) * scale }}>
               {k === 1 ? el : <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: PHONE_W }}>{el}</div>}
             </div>
           ))}

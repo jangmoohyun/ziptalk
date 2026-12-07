@@ -62,9 +62,9 @@ export default function Tenant() {
           <span style={sx('font-size:12px;color:#5F6368')}>임차인 · 이서연 님</span>
           <span style={sx('font-size:17px;font-weight:700')}>우만동 111-10 · 202호</span>
         </div>
-        <button onClick={goNotice} aria-label="건물 공지" style={sx('width:44px;height:44px;border-radius:22px;border:1px solid #E2DFD8;background:#fff;color:#17191C;display:flex;align-items:center;justify-content:center;position:relative;padding:0')}>
+        <button onClick={goNotice} aria-label="건물 공지" style={sx(`width:44px;height:44px;border-radius:22px;border:1px solid ${(unreadCount > 0 || state.tenantAlerts.length > 0) ? '#C2410C' : '#E2DFD8'};background:${(unreadCount > 0 || state.tenantAlerts.length > 0) ? '#FFF1EB' : '#fff'};color:#17191C;display:flex;align-items:center;justify-content:center;position:relative;padding:0`)}>
           <Icon name="bell" />
-          {(unreadCount > 0 || state.tenantAlerts.length > 0) && <span className="dot-pulse" style={sx('position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:4px;background:#C2410C')} />}
+          {(unreadCount > 0 || state.tenantAlerts.length > 0) && <span className="dot-pulse" style={sx('position:absolute;top:6px;right:7px;width:12px;height:12px;border-radius:6px;background:#C2410C;border:2px solid #fff')} />}
         </button>
       </header>
 
@@ -73,12 +73,13 @@ export default function Tenant() {
         {tab === 'home' && (
           <div style={sx('display:flex;flex-direction:column;gap:14px')}>
             {state.tenantAlerts.map((a) => (
-              <section key={a.id} className="pop-in" style={sx('background:#FFF7E8;border:1.5px solid #F5B544;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px')}>
+              <section key={a.id} className="alert-card" style={sx('background:#FFF3D6;border:2.5px solid #F5B544;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 20px rgba(194, 120, 12, .18)')}>
                 <div style={sx('display:flex;align-items:flex-start;gap:10px')}>
-                  <span style={sx('flex:1;display:flex;flex-direction:column;gap:2px')}>
-                    <span style={sx('font-size:12px;font-weight:700;color:#9A3F07')}>임대인 김정숙 님의 알림</span>
-                    <span style={sx('font-size:15px;font-weight:700')}>{a.title}</span>
-                    <span style={sx('font-size:12px;color:#5F6368')}>{a.sub}</span>
+                  <span style={sx('flex:1;display:flex;flex-direction:column;gap:4px')}>
+                    <span style={sx('align-self:flex-start;font-size:12px;font-weight:800;color:#fff;background:#C2410C;border-radius:999px;padding:3px 10px')}>새 알림</span>
+                    <span style={sx('font-size:13px;font-weight:700;color:#9A3F07')}>임대인 김정숙 님</span>
+                    <span style={sx('font-size:16px;font-weight:800')}>{a.title}</span>
+                    <span style={sx('font-size:13px;color:#5F6368;line-height:1.4')}>{a.sub}</span>
                   </span>
                   <button onClick={() => actions.tenantDismissAlert(a.id)} aria-label="알림 닫기" style={sx('width:32px;height:32px;border:none;background:none;color:#5F6368;padding:0;display:flex;align-items:center;justify-content:center')}><Icon name="x" size={18} /></button>
                 </div>
