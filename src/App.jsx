@@ -27,14 +27,13 @@ function useLayout() {
   return layout;
 }
 
-function Phone({ side, role, sub, children }) {
+function Phone({ side, role, children }) {
   const { state } = useStore();
   const t = state.toasts[side];
   return (
     <div className="phone-col">
       <div className={`phone-label ${side}`}>
         <span className="role-badge">{role}</span>
-        <span className="role-sub">{side === 'tenant' ? '왼쪽 화면' : '오른쪽 화면'} · {sub}</span>
       </div>
       <div className="phone">
         {t && <span className={`ring ${side}`} key={t.id} />}
@@ -77,8 +76,8 @@ function EventLog() {
 export default function App() {
   const { mobile, scale } = useLayout();
 
-  const tenant = <Phone side="tenant" role="임차인" sub="이서연 · 해솔빌라 202호"><Tenant /></Phone>;
-  const landlord = <Phone side="landlord" role="임대인" sub="김정숙 · 건물 2곳"><Landlord /></Phone>;
+  const tenant = <Phone side="tenant" role="임차인"><Tenant /></Phone>;
+  const landlord = <Phone side="landlord" role="임대인"><Landlord /></Phone>;
 
   return (
     <div className="page">

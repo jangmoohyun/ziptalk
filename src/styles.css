@@ -23,7 +23,7 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 
 .phone-col { display: flex; flex-direction: column; gap: 10px; }
 .phone-label {
-  min-height: 60px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  min-height: 52px; display: flex; align-items: center;
   padding: 8px 14px; border-radius: 16px; border: 2px solid transparent;
 }
 .phone-label.tenant { background: #D8F0E8; border-color: #0B6E5A; }
@@ -33,7 +33,6 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 }
 .phone-label.tenant .role-badge { color: #0B6E5A; }
 .phone-label.landlord .role-badge { color: #C2410C; }
-.role-sub { font-size: 13px; font-weight: 600; color: #3A3D42; }
 
 .phone {
   width: 414px; height: 868px; padding: 12px; border-radius: 58px;
